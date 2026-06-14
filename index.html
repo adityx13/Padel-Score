@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="theme-color" content="#0f1a14" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<title>Padel Score</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --green:    #1D9E75;
+    --green-lt: #E1F5EE;
+    --green-dk: #085041;
+    --orange:   #D85A30;
+    --orange-lt:#FAECE7;
+    --orange-dk:#4A1B0C;
+    --amber:    #EF9F27;
+    --amber-lt: #FAEEDA;
+    --amber-dk: #854F0B;
+    --bg:       #0f1a14;
+    --bg2:      #162119;
+    --bg3:      #1e2d23;
+    --border:   rgba(255,255,255,0.08);
+    --border2:  rgba(255,255,255,0.14);
+    --text:     #e8f0eb;
+    --text2:    #8fa896;
+    --text3:    #566b5e;
+    --radius:   14px;
+    --radius-sm:10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'Inter', sans-serif; overscroll-behavior: none; }
+  body { display: flex; justify-content: center; }
+  .app { width: 100%; max-width: 430px; min-height: 100dvh; position: relative; overflow-x: hidden; }
+
+  .screen { display: none; flex-direction: column; min-height: 100dvh; }
+  .screen.active { display: flex; }
+
+  /* ── TOPBAR ── */
+  .topbar { display: flex; align-items: center; gap: 10px; padding: 52px 20px 16px; }
+  .topbar h1 { font-size: 18px; font-weight: 500; color: var(--text); }
+  .btn-icon { background: none; border: none; cursor: pointer; color: var(--text2); padding: 6px; display: flex; align-items: center; border-radius: var(--radius-sm); }
+  .btn-icon:active { background: var(--bg3); }
+
+  /* ── HOME ── */
+  .home-hero { padding: 52px 20px 28px; }
+  .home-hero .logo-row { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .home-hero .logo-icon { width: 40px; height: 40px; background: var(--green); border-radius: 12px; display: flex; align-items: center; justify-content: center; }
+  .home-hero .logo-icon svg { width: 22px; height: 22px; fill: #fff; }
+  .home-hero h1 { font-size: 26px; font-weight: 600; color: var(--text); letter-spacing: -0.5px; }
+  .home-hero p { font-size: 14px; color: var(--text2); margin-top: 4px; }
+
+  .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 20px; }
+  .mode-card { background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 20px 16px; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+  .mode-card:active { background: var(--bg3); border-color: var(--border2); }
+  .mode-icon { font-size: 30px; margin-bottom: 12px; }
+  .mode-title { font-size: 15px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .mode-desc { font-size: 12px; color: var(--text2); line-height: 1.5; }
+
+  /* ── CARD ── */
+  .card { background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 16px 18px; margin: 0 20px 12px; }
+  .section-label { font-size: 11px; font-weight: 500; color: var(--text3); letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 10px; }
+
+  /* ── PLAYERS ── */
+  .player-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .player-row input { flex: 1; background: var(--bg3); border: 0.5px solid var(--border); border-radius: var(--radius-sm); padding: 10px 12px; font-size: 15px; color: var(--text); font-family: 'Inter', sans-serif; outline: none; -webkit-appearance: none; }
+  .player-row input::placeholder { color: var(--text3); }
+  .player-row input:focus { border-color: var(--green); }
+  .btn-remove { background: none; border: none; cursor: pointer; color: var(--text3); padding: 6px; display: flex; align-items: center; }
+  .btn-add-player { display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px 0; background: none; border: none; cursor: pointer; color: var(--text2); font-size: 14px; font-family: 'Inter', sans-serif; }
+
+  /* ── CHIPS ── */
+  .chips-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { display: inline-flex; align-items: center; background: var(--bg3); border: 0.5px solid var(--border); border-radius: 20px; padding: 7px 12px; cursor: pointer; font-size: 13px; color: var(--text2); transition: all 0.1s; user-select: none; }
+  .chip:active { opacity: 0.7; }
+  .chip.sel-left  { background: rgba(29,158,117,0.15); border-color: var(--green); color: #7dd4b5; }
+  .chip.sel-right { background: rgba(216,90,48,0.15);  border-color: var(--orange); color: #f0a07a; }
+  .chip.sel-serve { outline: 2px solid var(--amber); outline-offset: 2px; }
+
+  /* ── BUTTONS ── */
+  .btn-primary { display: block; width: calc(100% - 40px); margin: 0 20px; padding: 14px; background: var(--green); color: #fff; border: none; border-radius: var(--radius-sm); font-size: 15px; font-weight: 600; cursor: pointer; font-family: 'Inter', sans-serif; letter-spacing: 0.01em; }
+  .btn-primary:disabled { opacity: 0.35; cursor: not-allowed; }
+  .btn-primary:active:not(:disabled) { filter: brightness(0.9); }
+  .btn-ghost { display: block; width: calc(100% - 40px); margin: 0 20px; padding: 13px; background: none; color: var(--text2); border: 0.5px solid var(--border2); border-radius: var(--radius-sm); font-size: 15px; cursor: pointer; font-family: 'Inter', sans-serif; }
+  .btn-ghost:active { background: var(--bg3); }
+  .spacer { height: 12px; }
+  .spacer-lg { height: 24px; }
+
+  /* ── GAME SCREEN ── */
+  .game-topbar { display: flex; justify-content: space-between; align-items: center; padding: 52px 20px 12px; }
+  .mode-pill { font-size: 11px; background: var(--bg3); border: 0.5px solid var(--border); border-radius: 20px; padding: 5px 10px; color: var(--text2); }
+
+  .serve-bar { background: var(--bg2); border-top: 0.5px solid var(--border); border-bottom: 0.5px solid var(--border); padding: 10px 20px; }
+  .serve-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+  .serve-info { display: flex; align-items: center; gap: 7px; min-width: 0; }
+  .serve-dot { width: 8px; height: 8px; background: var(--amber); border-radius: 50%; flex-shrink: 0; }
+  .serve-text { font-size: 12px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .serve-text strong { color: var(--text); font-weight: 500; }
+  .btn-serve-change { background: none; border: 0.5px solid var(--border2); border-radius: 8px; padding: 5px 10px; font-size: 11px; color: var(--text2); cursor: pointer; white-space: nowrap; flex-shrink: 0; font-family: 'Inter', sans-serif; }
+  .serve-pips { display: flex; gap: 5px; }
+  .pip { width: 10px; height: 10px; border-radius: 50%; background: var(--bg3); border: 0.5px solid var(--border2); }
+  .pip.on { background: var(--amber); border-color: var(--amber); }
+  .progress-bar-wrap { height: 3px; background: var(--bg3); border-radius: 2px; overflow: hidden; margin-top: 6px; }
+  .progress-bar-fill { height: 100%; background: var(--green); border-radius: 2px; transition: width 0.25s; }
+
+  .golden-banner { margin: 8px 20px 0; background: rgba(239,159,39,0.1); border: 0.5px solid rgba(239,159,39,0.3); border-radius: var(--radius-sm); padding: 7px 14px; font-size: 12px; font-weight: 500; color: var(--amber); text-align: center; }
+
+  .sets-row { display: flex; justify-content: center; gap: 6px; padding: 14px 20px 0; flex-wrap: wrap; }
+  .set-badge { font-family: 'DM Mono', monospace; font-size: 12px; background: var(--bg3); border: 0.5px solid var(--border); border-radius: 8px; padding: 4px 10px; color: var(--text3); }
+  .set-badge.cur { border-color: var(--green); color: var(--text); }
+
+  .scoreboard { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; padding: 16px 20px 12px; }
+  .team-col { text-align: center; }
+  .team-nm { font-size: 11px; color: var(--text3); margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .big-score { font-family: 'DM Mono', monospace; font-size: 64px; font-weight: 500; color: var(--text); line-height: 1; }
+  .vs-col { text-align: center; }
+  .vs-text { font-size: 13px; color: var(--text3); }
+
+  .ctrl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 0 20px 12px; }
+  .ctrl-box { background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 12px 10px; }
+  .ctrl-label { font-size: 10px; color: var(--text3); text-align: center; margin-bottom: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ctrl-btns { display: flex; gap: 8px; justify-content: center; }
+  .ctrl-btn { width: 48px; height: 48px; border-radius: var(--radius-sm); border: 0.5px solid var(--border); background: var(--bg3); cursor: pointer; font-size: 22px; color: var(--text); display: flex; align-items: center; justify-content: center; font-family: 'Inter', sans-serif; transition: transform 0.08s; }
+  .ctrl-btn:active { transform: scale(0.91); }
+  .ctrl-btn.plus-l { background: rgba(29,158,117,0.15); border-color: var(--green); color: #7dd4b5; }
+  .ctrl-btn.plus-r { background: rgba(216,90,48,0.15);  border-color: var(--orange); color: #f0a07a; }
+
+  .action-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 0 20px 28px; }
+  .act-btn { background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--radius-sm); padding: 10px 6px 8px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 10px; color: var(--text2); font-family: 'Inter', sans-serif; transition: transform 0.08s; }
+  .act-btn:active { transform: scale(0.94); background: var(--bg3); }
+  .act-btn svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .act-btn.finish-btn { border-color: var(--green); color: #7dd4b5; background: rgba(29,158,117,0.08); }
+
+  /* ── RESULT ── */
+  .result-row { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 0.5px solid var(--border); }
+  .result-row:last-of-type { border-bottom: none; }
+  .result-name { font-size: 15px; font-weight: 500; color: var(--text); }
+  .result-sub  { font-size: 12px; color: var(--text2); margin-top: 2px; }
+  .result-score { font-family: 'DM Mono', monospace; font-size: 26px; font-weight: 500; }
+  .win-badge { display: inline-block; font-size: 10px; background: rgba(29,158,117,0.15); color: #7dd4b5; border-radius: 10px; padding: 2px 8px; margin-left: 6px; }
+  .set-pill { font-size: 11px; background: var(--bg3); border-radius: 6px; padding: 3px 8px; color: var(--text2); font-family: 'DM Mono', monospace; }
+
+  /* ── MODAL ── */
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: flex; align-items: flex-end; justify-content: center; z-index: 100; backdrop-filter: blur(2px); }
+  .modal { background: var(--bg2); border-radius: 20px 20px 0 0; padding: 20px 20px 36px; width: 100%; max-width: 430px; border-top: 0.5px solid var(--border2); }
+  .modal-handle { width: 36px; height: 4px; background: var(--border2); border-radius: 2px; margin: 0 auto 18px; }
+  .modal h3 { font-size: 16px; font-weight: 600; color: var(--text); margin-bottom: 6px; }
+  .modal p  { font-size: 13px; color: var(--text2); margin-bottom: 16px; line-height: 1.5; }
+  .modal-btns { display: flex; gap: 10px; margin-top: 4px; }
+  .modal-btns button { flex: 1; padding: 13px; border-radius: var(--radius-sm); font-size: 14px; cursor: pointer; font-family: 'Inter', sans-serif; font-weight: 500; border: 0.5px solid var(--border2); background: var(--bg3); color: var(--text2); }
+  .modal-btns button.confirm { background: var(--green); color: #fff; border-color: var(--green); }
+  .modal-btns button.danger  { background: rgba(216,90,48,0.15); color: #f0a07a; border-color: var(--orange); }
+
+  .serve-picker { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; max-height: 280px; overflow-y: auto; }
+  .serve-opt { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border: 0.5px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; background: var(--bg3); }
+  .serve-opt:active { opacity: 0.75; }
+  .serve-opt.active { border-color: var(--amber); background: rgba(239,159,39,0.08); }
+  .serve-opt-name { font-size: 14px; font-weight: 500; color: var(--text); }
+  .serve-opt-team { font-size: 11px; color: var(--text2); margin-top: 2px; }
+  .check-icon { width: 18px; height: 18px; stroke: var(--amber); fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+<!-- HOME -->
+<div class="screen active" id="screen-home">
+  <div class="home-hero">
+    <div class="logo-row">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><circle cx="12" cy="12" r="9"/><path d="M3.5 8.5c2 1.5 5 1.5 5-3" stroke="#0f1a14" stroke-width="1.5" fill="none" stroke-linecap="round"/><path d="M20.5 15.5c-2-1.5-5-1.5-5 3" stroke="#0f1a14" stroke-width="1.5" fill="none" stroke-linecap: round"/></svg>
+      </div>
+      <h1>Padel Score</h1>
+    </div>
+    <p>Pilih mode scoring untuk mulai</p>
+  </div>
+  <div class="mode-grid">
+    <div class="mode-card" onclick="selectMode('tennis')">
+      <div class="mode-icon">🏆</div>
+      <div class="mode-title">Tennis Point</div>
+      <div class="mode-desc">15 · 30 · 40 · Golden Point<br>4 set penuh</div>
+    </div>
+    <div class="mode-card" onclick="selectMode('padel21')">
+      <div class="mode-icon">🎯</div>
+      <div class="mode-title">Padel 21</div>
+      <div class="mode-desc">Total 21 poin<br>Serve tiap 5 poin</div>
+    </div>
+  </div>
+</div>
+
+<!-- PLAYERS -->
+<div class="screen" id="screen-players">
+  <div class="topbar">
+    <button class="btn-icon" onclick="goHome()">
+      <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+    </button>
+    <h1>Daftar Pemain</h1>
+  </div>
+  <div class="card">
+    <div class="section-label">Nama pemain (min. 4)</div>
+    <div id="player-list"></div>
+    <button class="btn-add-player" onclick="addPlayerField()">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      Tambah pemain
+    </button>
+  </div>
+  <div class="spacer-lg"></div>
+  <button class="btn-primary" id="btn-next-players" onclick="goToSetup()" disabled>Lanjut →</button>
+</div>
+
+<!-- SETUP -->
+<div class="screen" id="screen-setup">
+  <div class="topbar">
+    <button class="btn-icon" onclick="showScreen('screen-players')">
+      <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+    </button>
+    <h1>Susun Tim</h1>
+  </div>
+  <div class="card">
+    <div class="section-label" style="color:var(--green);">Tim Kiri</div>
+    <div class="chips-wrap" id="chips-left"></div>
+  </div>
+  <div class="card">
+    <div class="section-label" style="color:var(--orange);">Tim Kanan</div>
+    <div class="chips-wrap" id="chips-right"></div>
+  </div>
+  <div class="card">
+    <div class="section-label">Pertama serve</div>
+    <div class="chips-wrap" id="chips-serve"></div>
+  </div>
+  <div class="spacer-lg"></div>
+  <button class="btn-primary" id="btn-start-game" onclick="startGame()" disabled>Mulai Game →</button>
+</div>
+
+<!-- GAME -->
+<div class="screen" id="screen-game">
+  <div id="modal-root"></div>
+
+  <div class="game-topbar">
+    <button class="btn-icon" onclick="confirmQuit()" style="gap:6px;font-size:13px;color:var(--text2);">
+      <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+      Keluar
+    </button>
+    <span class="mode-pill" id="mode-pill"></span>
+  </div>
+
+  <div class="serve-bar">
+    <div class="serve-row">
+      <div class="serve-info">
+        <span class="serve-dot"></span>
+        <span class="serve-text" id="serve-text">—</span>
+      </div>
+      <button class="btn-serve-change" onclick="openServeModal()">Ganti serve</button>
+    </div>
+    <div id="serve-pips-row"></div>
+    <div id="total-bar-wrap" style="display:none;" class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="total-bar" style="width:0%"></div>
+    </div>
+  </div>
+
+  <div id="golden-banner-wrap"></div>
+  <div id="sets-display"></div>
+
+  <div class="scoreboard">
+    <div class="team-col">
+      <div class="team-nm" id="team-left-nm"></div>
+      <div class="big-score" id="score-left">0</div>
+    </div>
+    <div class="vs-col"><span class="vs-text">vs</span></div>
+    <div class="team-col">
+      <div class="team-nm" id="team-right-nm"></div>
+      <div class="big-score" id="score-right">0</div>
+    </div>
+  </div>
+
+  <div class="ctrl-grid">
+    <div class="ctrl-box">
+      <div class="ctrl-label" id="ctrl-left-lbl"></div>
+      <div class="ctrl-btns">
+        <button class="ctrl-btn" onclick="adjustScore('left',-1)">−</button>
+        <button class="ctrl-btn plus-l" onclick="adjustScore('left',1)">+</button>
+      </div>
+    </div>
+    <div class="ctrl-box">
+      <div class="ctrl-label" id="ctrl-right-lbl"></div>
+      <div class="ctrl-btns">
+        <button class="ctrl-btn" onclick="adjustScore('right',-1)">−</button>
+        <button class="ctrl-btn plus-r" onclick="adjustScore('right',1)">+</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="action-row">
+    <button class="act-btn" onclick="undoAction()">
+      <svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+      Undo
+    </button>
+    <button class="act-btn" onclick="confirmReset()">
+      <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+      Reset
+    </button>
+    <button class="act-btn finish-btn" id="btn-finish" onclick="finishGame()" style="display:none;">
+      <svg viewBox="0 0 24 24"><path d="M4 4v16"/><path d="M4 4l8 4-8 4"/></svg>
+      Finish
+    </button>
+    <button class="act-btn" style="visibility:hidden;" id="act-placeholder">
+      <svg viewBox="0 0 24 24"></svg>
+    </button>
+  </div>
+</div>
+
+<!-- RESULT -->
+<div class="screen" id="screen-result">
+  <div class="topbar">
+    <span style="font-size:22px;">🏆</span>
+    <h1>Hasil Game</h1>
+  </div>
+  <div class="card" id="result-content"></div>
+  <div class="spacer"></div>
+  <button class="btn-primary" onclick="nextGame()">Game Berikutnya →</button>
+  <div class="spacer"></div>
+  <button class="btn-ghost" onclick="goHome()">Kembali ke Menu</button>
+</div>
+
+</div><!-- /app -->
+
+<script>
+const TP = ['0','15','30','40'];
+
+let S = {
+  mode: null, players: [],
+  teamLeft: [], teamRight: [],
+  firstServe: null, firstServeTeam: null,
+  currentServe: null, currentServeTeam: null,
+  sets: [], currentSet: 0,
+  leftScore: 0, rightScore: 0,
+  goldenPoint: false,
+  history: [], gameOver: false
+};
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+function goHome() { showScreen('screen-home'); }
+
+/* ─── PLAYERS ─── */
+function selectMode(mode) {
+  S.mode = mode;
+  if (S.players.length < 4) S.players = ['','','',''];
+  renderPlayerFields();
+  showScreen('screen-players');
+}
+
+function renderPlayerFields() {
+  const el = document.getElementById('player-list');
+  el.innerHTML = '';
+  S.players.forEach((p, i) => {
+    const row = document.createElement('div');
+    row.className = 'player-row';
+    row.innerHTML = `
+      <input type="text" value="${p}" placeholder="Pemain ${i+1}" inputmode="text" oninput="updatePlayer(${i},this.value)" />
+      <button class="btn-remove" style="${S.players.length<=4?'visibility:hidden':''}" onclick="removePlayer(${i})">
+        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>`;
+    el.appendChild(row);
+  });
+  checkPlayersValid();
+}
+
+function addPlayerField() { if (S.players.length<12){S.players.push('');renderPlayerFields();} }
+function updatePlayer(i,v){S.players[i]=v.trim();checkPlayersValid();}
+function removePlayer(i){if(S.players.length>4){S.players.splice(i,1);renderPlayerFields();}}
+function checkPlayersValid(){
+  document.getElementById('btn-next-players').disabled = S.players.filter(p=>p.length>0).length<4;
+}
+
+/* ─── SETUP ─── */
+function goToSetup(){
+  S.players=S.players.filter(p=>p.length>0);
+  S.teamLeft=[];S.teamRight=[];S.firstServe=null;
+  renderSetupChips();
+  showScreen('screen-setup');
+}
+
+function renderSetupChips(){
+  ['chips-left','chips-right','chips-serve'].forEach(id=>document.getElementById(id).innerHTML='');
+  S.players.forEach(p=>{
+    const iL=S.teamLeft.includes(p), iR=S.teamRight.includes(p), iSv=S.firstServe===p;
+    ['left','right'].forEach(side=>{
+      const c=document.createElement('span');
+      c.className='chip'+(iL&&side==='left'?' sel-left':'')+(iR&&side==='right'?' sel-right':'');
+      c.textContent=p; c.onclick=()=>toggleTeam(p,side);
+      document.getElementById('chips-'+side).appendChild(c);
+    });
+    const cs=document.createElement('span');
+    cs.className='chip'+(iSv?' sel-serve':'');
+    cs.textContent=p;
+    cs.onclick=()=>{S.firstServe=p;S.firstServeTeam=teamOf(p);renderSetupChips();};
+    document.getElementById('chips-serve').appendChild(cs);
+  });
+  checkSetupValid();
+}
+
+function toggleTeam(p,side){
+  if(side==='left'){
+    if(S.teamRight.includes(p))return;
+    if(S.teamLeft.includes(p))S.teamLeft=S.teamLeft.filter(x=>x!==p);
+    else if(S.teamLeft.length<2)S.teamLeft.push(p);
+  }else{
+    if(S.teamLeft.includes(p))return;
+    if(S.teamRight.includes(p))S.teamRight=S.teamRight.filter(x=>x!==p);
+    else if(S.teamRight.length<2)S.teamRight.push(p);
+  }
+  renderSetupChips();
+}
+function checkSetupValid(){
+  document.getElementById('btn-start-game').disabled=!(S.teamLeft.length===2&&S.teamRight.length===2&&S.firstServe);
+}
+function teamOf(p){return S.teamLeft.includes(p)?'left':'right';}
+
+/* ─── GAME ─── */
+function startGame(){
+  S.sets=[{left:0,right:0}];S.currentSet=0;
+  S.leftScore=0;S.rightScore=0;S.goldenPoint=false;
+  S.history=[];S.gameOver=false;
+  S.currentServe=S.firstServe;
+  S.firstServeTeam=teamOf(S.firstServe);
+  S.currentServeTeam=S.firstServeTeam;
+  showScreen('screen-game');
+  renderGame();
+}
+
+function getTotal(){return S.leftScore+S.rightScore;}
+
+function serveTeamAt(total){
+  if(total===20)return S.firstServeTeam;
+  return Math.floor(total/5)%2===0?S.firstServeTeam:(S.firstServeTeam==='left'?'right':'left');
+}
+
+function renderGame(){
+  const ls=S.leftScore,rs=S.rightScore;
+
+  if(S.mode==='padel21'){
+    document.getElementById('score-left').textContent=ls;
+    document.getElementById('score-right').textContent=rs;
+  }else{
+    document.getElementById('score-left').textContent=S.goldenPoint?'40':TP[Math.min(ls,3)];
+    document.getElementById('score-right').textContent=S.goldenPoint?'40':TP[Math.min(rs,3)];
+  }
+
+  document.getElementById('team-left-nm').textContent=S.teamLeft.join(' & ');
+  document.getElementById('team-right-nm').textContent=S.teamRight.join(' & ');
+  document.getElementById('ctrl-left-lbl').textContent=S.teamLeft.join(' & ');
+  document.getElementById('ctrl-right-lbl').textContent=S.teamRight.join(' & ');
+  document.getElementById('mode-pill').textContent=S.mode==='tennis'?'Tennis · Golden Point':'Padel 21';
+
+  /* serve info */
+  if(S.mode==='padel21'){
+    const total=getTotal();
+    const st=serveTeamAt(total);
+    const tnm=st==='left'?S.teamLeft.join(' & '):S.teamRight.join(' & ');
+    const nc=total===20?1:(5-(total%5));
+    document.getElementById('serve-text').innerHTML=`Serve: <strong>${tnm}</strong> — ganti dalam ${nc} poin`;
+    const filled=total===20?1:(total%5);
+    const pipCount=total===20?1:5;
+    let ph='<div class="serve-pips">';
+    for(let i=0;i<pipCount;i++) ph+=`<div class="pip${i<filled?' on':''}"></div>`;
+    ph+='</div>';
+    document.getElementById('serve-pips-row').innerHTML=ph;
+    const tw=document.getElementById('total-bar-wrap');
+    tw.style.display='block';
+    document.getElementById('total-bar').style.width=Math.min(total/21*100,100)+'%';
+    document.getElementById('golden-banner-wrap').innerHTML='';
+    document.getElementById('sets-display').innerHTML='';
+    if(total>=21)S.gameOver=true;
+  }else{
+    document.getElementById('serve-pips-row').innerHTML='';
+    document.getElementById('total-bar-wrap').style.display='none';
+    const stnm=S.currentServeTeam==='left'?S.teamLeft.join(' & '):S.teamRight.join(' & ');
+    document.getElementById('serve-text').innerHTML=`Serve: <strong>${S.currentServe}</strong> (${stnm})`;
+    document.getElementById('golden-banner-wrap').innerHTML=S.goldenPoint
+      ?'<div class="golden-banner">⭐ Golden Point — satu poin penentu!</div>':'';
+    renderSets();
+  }
+
+  const finBtn=document.getElementById('btn-finish');
+  const ph=document.getElementById('act-placeholder');
+  if(S.gameOver){finBtn.style.display='flex';ph.style.visibility='visible';}
+  else{finBtn.style.display='none';ph.style.visibility='hidden';}
+}
+
+function renderSets(){
+  if(S.mode==='padel21'){document.getElementById('sets-display').innerHTML='';return;}
+  let h='<div class="sets-row">';
+  S.sets.forEach((s,i)=>{
+    const c=i===S.currentSet&&!S.gameOver;
+    h+=`<div class="set-badge${c?' cur':''}">Set ${i+1}  ${s.left}–${s.right}</div>`;
+  });
+  h+='</div>';
+  document.getElementById('sets-display').innerHTML=h;
+}
+
+function saveH(){
+  S.history.push({
+    leftScore:S.leftScore,rightScore:S.rightScore,
+    sets:JSON.parse(JSON.stringify(S.sets)),
+    currentSet:S.currentSet,goldenPoint:S.goldenPoint,
+    currentServe:S.currentServe,currentServeTeam:S.currentServeTeam,
+    gameOver:S.gameOver
+  });
+  if(S.history.length>60)S.history.shift();
+}
+
+function adjustScore(side,delta){
+  if(S.gameOver&&delta>0)return;
+  saveH();
+  if(S.mode==='padel21'){
+    if(side==='left')S.leftScore=Math.max(0,S.leftScore+delta);
+    else S.rightScore=Math.max(0,S.rightScore+delta);
+    S.gameOver=getTotal()>=21;
+  }else{
+    adjTennis(side,delta);
+  }
+  renderGame();
+}
+
+function adjTennis(side,delta){
+  if(delta<0){
+    if(S.goldenPoint){S.goldenPoint=false;if(side==='left')S.leftScore=Math.max(0,S.leftScore-1);else S.rightScore=Math.max(0,S.rightScore-1);return;}
+    if(side==='left')S.leftScore=Math.max(0,S.leftScore-1);
+    else S.rightScore=Math.max(0,S.rightScore-1);
+    if(S.leftScore<3||S.rightScore<3)S.goldenPoint=false;
+    return;
+  }
+  if(S.goldenPoint){tennisWon(side);return;}
+  if(side==='left')S.leftScore++;else S.rightScore++;
+  const l=S.leftScore,r=S.rightScore;
+  if(l>=3&&r>=3){
+    if(l===r)S.goldenPoint=true;
+    else tennisWon(l>r?'left':'right');
+  }else if(l>=4)tennisWon('left');
+  else if(r>=4)tennisWon('right');
+}
+
+function tennisWon(side){
+  S.sets[S.currentSet][side]++;
+  S.leftScore=0;S.rightScore=0;S.goldenPoint=false;
+  rotateServe();
+  if(S.currentSet<3){S.currentSet++;S.sets.push({left:0,right:0});}
+  else S.gameOver=true;
+}
+
+function rotateServe(){
+  const all=[...S.teamLeft,...S.teamRight];
+  const idx=all.indexOf(S.currentServe);
+  S.currentServe=all[(idx+1)%all.length];
+  S.currentServeTeam=teamOf(S.currentServe);
+}
+
+function undoAction(){if(!S.history.length)return;Object.assign(S,S.history.pop());renderGame();}
+
+/* ─── MODALS ─── */
+function showModal(html){
+  document.getElementById('modal-root').innerHTML=`<div class="overlay" onclick="closeModal(event)">${html}</div>`;
+}
+function closeModal(e){
+  if(!e||e.target.classList.contains('overlay'))
+    document.getElementById('modal-root').innerHTML='';
+}
+function closeModalForce(){document.getElementById('modal-root').innerHTML='';}
+
+function openServeModal(){
+  const all=[...S.teamLeft,...S.teamRight];
+  const opts=all.map(p=>{
+    const t=teamOf(p);
+    const tl=t==='left'?'Tim Kiri':'Tim Kanan';
+    const act=p===S.currentServe;
+    return `<div class="serve-opt${act?' active':''}" onclick="changeServe('${p}')">
+      <div><div class="serve-opt-name">${p}</div><div class="serve-opt-team">${tl}</div></div>
+      ${act?`<svg class="check-icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>`:''}
+    </div>`;
+  }).join('');
+  showModal(`<div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-handle"></div>
+    <h3>Pilih server sekarang</h3>
+    <p>Pilih pemain yang akan serve.</p>
+    <div class="serve-picker">${opts}</div>
+    <div class="modal-btns"><button onclick="closeModalForce()">Batal</button></div>
+  </div>`);
+}
+
+function changeServe(p){
+  saveH();S.currentServe=p;S.currentServeTeam=teamOf(p);
+  closeModalForce();renderGame();
+}
+
+function confirmReset(){
+  showModal(`<div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-handle"></div>
+    <h3>Reset skor?</h3>
+    <p>Skor game ini akan direset ke 0.</p>
+    <div class="modal-btns">
+      <button onclick="closeModalForce()">Batal</button>
+      <button class="confirm" onclick="doReset()">Reset</button>
+    </div>
+  </div>`);
+}
+
+function doReset(){
+  closeModalForce();saveH();
+  S.leftScore=0;S.rightScore=0;S.goldenPoint=false;S.gameOver=false;
+  S.currentServe=S.firstServe;S.currentServeTeam=S.firstServeTeam;
+  if(S.mode==='tennis'){S.sets=[{left:0,right:0}];S.currentSet=0;}
+  renderGame();
+}
+
+function confirmQuit(){
+  showModal(`<div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-handle"></div>
+    <h3>Keluar dari game?</h3>
+    <p>Progress tidak tersimpan.</p>
+    <div class="modal-btns">
+      <button onclick="closeModalForce()">Batal</button>
+      <button class="danger" onclick="closeModalForce();goHome()">Keluar</button>
+    </div>
+  </div>`);
+}
+
+function finishGame(){showScreen('screen-result');renderResult();}
+
+function renderResult(){
+  const el=document.getElementById('result-content');
+  if(S.mode==='padel21'){
+    const w=S.leftScore>=S.rightScore?'left':'right';
+    el.innerHTML=`<div class="section-label" style="margin-bottom:12px;">Final Score — Padel 21</div>
+      <div class="result-row">
+        <div><div class="result-name">${S.teamLeft.join(' & ')}${w==='left'?'<span class="win-badge">Menang</span>':''}</div></div>
+        <div class="result-score" style="color:${w==='left'?'var(--green)':'var(--text2)'};">${S.leftScore}</div>
+      </div>
+      <div class="result-row">
+        <div><div class="result-name">${S.teamRight.join(' & ')}${w==='right'?'<span class="win-badge">Menang</span>':''}</div></div>
+        <div class="result-score" style="color:${w==='right'?'var(--orange)':'var(--text2)'};">${S.rightScore}</div>
+      </div>
+      <div style="margin-top:10px;font-size:12px;color:var(--text2);">Total poin: 21</div>`;
+  }else{
+    let lS=0,rS=0;
+    S.sets.forEach(s=>{if(s.left>s.right)lS++;else if(s.right>s.left)rS++;});
+    const w=lS>=rS?'left':'right';
+    const pills=S.sets.map((s,i)=>`<span class="set-pill">Set ${i+1}: ${s.left}–${s.right}</span>`).join('');
+    el.innerHTML=`<div class="section-label" style="margin-bottom:12px;">Hasil — Tennis 4 Set · Golden Point</div>
+      <div class="result-row">
+        <div><div class="result-name">${S.teamLeft.join(' & ')}${w==='left'?'<span class="win-badge">Menang</span>':''}</div><div class="result-sub">${lS} set menang</div></div>
+        <div class="result-score" style="color:${w==='left'?'var(--green)':'var(--text2)'};">${lS}</div>
+      </div>
+      <div class="result-row">
+        <div><div class="result-name">${S.teamRight.join(' & ')}${w==='right'?'<span class="win-badge">Menang</span>':''}</div><div class="result-sub">${rS} set menang</div></div>
+        <div class="result-score" style="color:${w==='right'?'var(--orange)':'var(--text2)'};">${rS}</div>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;">${pills}</div>`;
+  }
+}
+
+function nextGame(){
+  S.teamLeft=[];S.teamRight=[];S.firstServe=null;
+  renderSetupChips();
+  showScreen('screen-setup');
+}
+
+/* init */
+S.players=['','','',''];
+renderPlayerFields();
+</script>
+</body>
+</html>
